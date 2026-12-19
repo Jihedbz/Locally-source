@@ -21,6 +21,8 @@
 Locally is an open-source desktop application built with React, TypeScript, Rust, and Tauri. It brings project creation, package management, development-server controls, cleanup, Git status, and developer utilities into one native workspace.
 
 > **Project status:** Locally is in active development. Core workflows are implemented and the application is suitable for community testing, with packaging and cross-platform polish continuing.
+>
+> **Development disclosure:** This project was developed with AI-assisted "vibe coding" support. It is actively reviewed and tested, but you may encounter rough edges, incomplete workflows, or areas that need further hardening.
 
 ## Screenshots
 
