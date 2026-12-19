@@ -1,150 +1,274 @@
-# Locally
+# <p align="center">Locally</p>
 
-Locally is a cross-platform desktop project manager for local web development. It combines a React interface with a Rust/Tauri backend so developers can create, inspect, open, clean, and maintain projects from one workspace.
+<p align="center">
+  <strong>A focused desktop workspace for creating, organizing, and maintaining local web projects.</strong>
+</p>
 
-See [architecture.md](architecture.md) for the system structure and IPC design.
+<p align="center">
+  <a href="https://github.com/Jihedbz/Locally-source">Repository</a>
+  ·
+  <a href="#features">Features</a>
+  ·
+  <a href="#getting-started">Getting Started</a>
+  ·
+  <a href="#contributing">Contributing</a>
+</p>
+
+<p align="center">
+  <img alt="Locally project dashboard" src="public\locally-dashboard.png" />
+</p>
+
+Locally is an open-source desktop application built with React, TypeScript, Rust, and Tauri. It brings project creation, package management, development-server controls, cleanup, Git status, and developer utilities into one native workspace.
+
+> **Project status:** Locally is in active development. Core workflows are implemented and the application is suitable for community testing, with packaging and cross-platform polish continuing.
+
+## Screenshots
+
+<p align="center">
+  <img alt="Locally projects screenshot placeholder" src="public\projects-dashboard.png" />
+</p>
+
+<p align="center">
+  <img alt="Locally package management screenshot placeholder" src="public\npm-management.png" />
+</p>
+
+<p align="center">
+  <img alt="Locally security and audit" src="public\security-audit.png" />
+</p>
 
 ## Features
 
-### Project workspace
+### Project management
 
-- Browse projects in grid or list view.
-- Search by project name or framework.
-- Pin projects and inspect metadata such as location, size, creation date, and last modification.
-- Open a project in the native file explorer, VS Code, or a terminal.
-- Clean common generated folders and files, including `node_modules`, `dist`, `.next`, `target`, and coverage output.
+- Create Next.js, Angular, React/Vite, and Vue/Vite projects.
+- Import existing projects from the filesystem and detect supported framework types.
+- Search projects and switch between grid and list views.
+- Pin, tag, color, and track projects.
+- Store project metadata locally under the Tauri application-data directory.
+- Open a project in the native file explorer, VS Code/Cursor-style editor, or terminal.
 - Delete projects with managed-path validation.
 
-### Project creation
+### Development workflow
 
-Create projects from the **New project** menu:
+- Start and stop a project's npm development server.
+- Monitor running process state and stop processes when the application exits.
+- View Git branch, clean/dirty state, staged, modified, and untracked file counts.
+- View the latest commit details.
+- Fetch or pull from the configured repository.
+- Clean generated folders and files such as `node_modules`, `dist`, `.next`, `target`, and coverage output.
 
-- Next.js
-- Angular
-- React with Vite and TypeScript
-- Vue with Vite and TypeScript
+### npm management
 
-Project metadata is persisted in the Tauri app-data directory under `projects/projects.json` and is updated in the Zustand store only after a successful write. Duplicate project names are rejected.
+- Inspect production and development dependencies.
+- Search the npm registry and view package metadata.
+- Install or remove packages.
+- Install a specific package version.
+- Update packages to their latest version.
+- List outdated dependencies.
+- Run npm security audits and apply available fixes.
+- Cancel package operations that are in progress.
 
-### npm package management
+### Developer tools
 
-From a selected project, open **Manage npm packages** to:
+- Format and validate JSON.
+- Encode and decode Base64.
+- Generate common cryptographic hashes.
+- Decode JWT payloads.
+- Match regular expressions.
+- Compare text differences.
 
-- List production and development dependencies from `package.json`.
-- Inspect package metadata such as description, license, homepage, and version.
-- Search the npm registry.
-- Install packages as production or development dependencies.
-- Install a specific version, update to latest, or remove a package.
-- Refresh the installed package list with loading, empty, and failure states.
+### Application experience
 
-### Interface
-
-- Responsive layout for the default `1200x700` window, smaller supported sizes, and fullscreen.
-- Sticky app header and package-details panels where appropriate.
-- Collapsible sidebar with active-route highlighting and collapsed-state tooltips.
-- Local Devicon framework icons for project cards, details, and creation menus.
+- Responsive Tauri desktop window with a collapsible sidebar.
+- Grid and list project layouts.
 - Light, dark, and system theme modes.
+- Local Devicon framework icons and Lucide interface icons.
+- Persistent Zustand application state.
+- Loading, empty, alert, confirmation, and error states.
 
-## Technology
+## Architecture
 
-- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Radix UI, Zustand
-- **Desktop backend**: Rust, Tauri 2.11, Tokio
-- **Icons**: Devicon and Lucide
-- **Testing**: Vitest, React Testing Library, Playwright, Rust tests
-- **Quality**: ESLint, Prettier, TypeScript, GitHub Actions CI
+Locally uses a native Rust backend with a React WebView frontend:
 
-## Requirements
+```text
+React + TypeScript
+        │
+        │ Tauri IPC invoke handlers
+        ▼
+Rust command modules
+        │
+        ├── Project creation and discovery
+        ├── npm and process execution
+        ├── Git status and operations
+        ├── Cleanup and filesystem operations
+        └── Native system integration
+```
 
-- Node.js and npm
-- Rust stable with the Tauri desktop prerequisites
-- Windows: Microsoft WebView2 and the Visual Studio C++ build tools
-- macOS: Xcode Command Line Tools
-- Linux: WebKitGTK and Tauri system dependencies. On Ubuntu/Debian:
+### Frontend
+
+- React 18 and React Router
+- TypeScript and Vite
+- Tailwind CSS 4 and Radix UI
+- Zustand for application state
+- Devicon and Lucide for framework and interface icons
+
+### Backend
+
+- Rust and Tauri 2
+- Tokio for asynchronous work
+- Serde for serialized IPC data
+- Tauri plugins for dialogs, filesystem access, shell operations, opening resources, clipboard access, and persisted scope
+- A shared `ProcessManager` for development-server and package-process lifecycle
+
+### IPC and data flow
+
+1. React invokes a Tauri command from a typed frontend wrapper.
+2. The Rust command validates project paths and arguments.
+3. Filesystem, npm, Git, or process operations run through the backend.
+4. Serializable results or structured `AppError` values return to the frontend.
+5. Zustand stores and React components render the result.
+
+Project metadata is persisted in the Tauri app-data directory, while projects remain normal directories on the user's filesystem.
+
+## Project structure
+
+```text
+src/
+├── components/       Shared UI and application layout
+├── hooks/            Frontend project and state hooks
+├── lib/              Tauri wrappers and utility functions
+├── pages/            Application routes and feature screens
+├── store/            Zustand stores
+└── types/            Shared frontend types
+
+src-tauri/
+├── src/
+│   ├── commands/     Project, npm, Git, cleanup, and system commands
+│   ├── config.rs     Application configuration
+│   ├── lib.rs        Tauri setup and command registration
+│   ├── types.rs      Serialized types and backend errors
+│   └── utils.rs      Command execution and process management
+└── tauri.conf.json   Desktop build and window configuration
+
+e2e/                  Playwright browser workflows
+.github/workflows/    CI and release automation
+```
+
+## Getting started
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) and npm
+- A stable [Rust](https://rust-lang.org/tools/install/) toolchain
+- Tauri platform prerequisites
+- npm available on `PATH`
+
+#### Windows
+
+- Microsoft Edge WebView2
+- Visual Studio C++ Build Tools
+- Windows SDK
+
+#### Linux
+
+On Ubuntu or Debian-based systems:
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y libwebkit2gtk-4.0-dev libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+sudo apt-get install -y \
+  libwebkit2gtk-4.1-dev \
+  libappindicator3-dev \
+  librsvg2-dev \
+  patchelf
 ```
 
-The npm CLI must be available on the system for project scaffolding and package management. The app invokes `npx`/`npm` with direct arguments and does not require globally installed framework CLIs.
-
-## Development
-
-Install dependencies:
+### Installation
 
 ```bash
+git clone https://github.com/Jihedbz/Locally-source.git
+cd Locally-source
 npm install
 ```
 
-Run the desktop application:
+### Run Locally
 
 ```bash
 npm run tauri dev
 ```
 
-Run only the Vite frontend:
+This starts the Vite frontend and the Tauri desktop application.
+
+### Run the frontend only
 
 ```bash
 npm run dev
 ```
 
-The Vite development server uses port `1420`, matching the Tauri configuration.
+The frontend development server is configured to use `http://localhost:1420`.
 
-## Validation Commands
+## Development and validation
 
-Frontend unit tests:
+### Frontend
 
 ```bash
 npm run test:run
-npm run test       # watch mode
-npm run test:ui    # Vitest UI
+npm run test
+npm run test:ui
+npm run lint
+npm run type-check
+npm run format:check
+npm run build
 ```
 
-Browser workflows:
+### End-to-end tests
 
 ```bash
 npm run test:e2e:install
 npm run test:e2e
 ```
 
-Playwright starts Vite automatically and uses a browser-only Tauri IPC mock. Desktop behavior should also be verified with `npm run tauri dev`.
+Playwright executes browser workflows against a Vite instance with browser-safe Tauri IPC mocks. Native filesystem and process behavior should also be tested with the desktop application.
 
-Rust checks:
+### Rust
 
 ```bash
 cargo check --manifest-path src-tauri/Cargo.toml
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Full frontend quality gate:
+### Continuous integration
 
-```bash
-npm run format:check
-npm run lint
-npm run type-check
-npm run build
-```
+GitHub Actions runs formatting, linting, TypeScript checks, frontend builds, unit tests, and Playwright browser workflows for pushes and pull requests. A separate release workflow builds Tauri artifacts for Windows, macOS, and Linux when changes are pushed to `release`.
 
-These checks also run in GitHub Actions for pushes and pull requests. The CI workflow installs the pinned Playwright Chromium browser before running E2E tests.
+## Current roadmap
 
-## Project Layout
+- Expand project import and framework auto-detection.
+- Add deeper Git workflows and branch synchronization feedback.
+- Improve live output and cancellation for project scaffolding.
+- Add richer project health, tags, notes, and workspace organization.
+- Expand template support beyond the current four frameworks.
+- Improve E2E coverage for real npm, import, and process workflows.
+- Strengthen cross-platform release packaging and update tooling.
+- Add environment-variable and script-management workflows.
 
-```text
-src/                         React frontend
-src/components/              Shared UI and application structure
-src/pages/                   Home, projects, package management, settings, tools
-src/hooks/                   Frontend business logic
-src/lib/                     Tauri wrappers and utilities
-src/store/                   Zustand state and persistence actions
-src-tauri/src/commands/      Rust IPC commands
-src-tauri/src/types.rs       Serializable backend types and errors
-e2e/                         Playwright browser workflows
-.github/workflows/           Quality and release workflows
-```
+## Contributing
 
-## Current Priorities
+Contributions are welcome. Before submitting a change:
 
-- Improve desktop runtime diagnostics when npm or a framework CLI is unavailable.
-- Expand npm package-management tests against real projects.
-- Add Git integration and custom project templates.
-- Continue improving release packaging and cross-platform verification.
+1. Fork the repository and create a focused feature branch.
+2. Keep changes scoped to one behavior or feature.
+3. Add or update focused unit and E2E tests when behavior changes.
+4. Run formatting, linting, type-checking, tests, and builds.
+5. Open a pull request with a clear summary and verification steps.
+
+For significant architectural changes, open an issue first so maintainers and contributors can align on the approach.
+
+Please keep the codebase professional: no secrets in source control, no generated build output in commits, and no runtime assumptions that break Windows, macOS, or Linux support.
+
+## Security
+
+Do not report security vulnerabilities in public issues. Open a private security report through the repository's security channel once it is configured, and include reproduction steps, impact, affected versions, and a suggested remediation when available.
+
+## Acknowledgements
+
+Locally is built on React, Tauri, Rust, Vite, Tailwind CSS, Radix UI, Zustand, Devicon, and Lucide.
