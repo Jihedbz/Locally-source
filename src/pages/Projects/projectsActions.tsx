@@ -207,8 +207,11 @@ const ProjectActions: React.FC = () => {
 
       try {
         await saveProjects(updatedProjects)
-        const pinned = updatedProjects.find((p) => p.name === projectName)?.pinned
-        show('success', `${projectName} ${pinned ? 'pinned' : 'unpinned'}.`)
+        const updatedProject = updatedProjects.find((p) => p.name === projectName)
+        if (updatedProject && project?.name === projectName) {
+          setSelectedProject(updatedProject)
+        }
+        show('success', `${projectName} ${updatedProject?.pinned ? 'pinned' : 'unpinned'}.`)
       } catch (error) {
         const message = handleError(error, 'saving project changes')
         show('error', `Failed to update ${projectName}: ${message}`)
@@ -216,7 +219,7 @@ const ProjectActions: React.FC = () => {
         setBusyAction(null)
       }
     },
-    [projects, saveProjects, show, handleError]
+    [projects, project, saveProjects, setSelectedProject, show, handleError]
   )
 
   const handleDeleteProject = useCallback(async (projectToDel: Project) => {
