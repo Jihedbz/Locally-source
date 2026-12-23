@@ -39,6 +39,18 @@ type Confirmation =
   | { action: 'clean'; path: string; projectName: string }
   | { action: 'delete'; project: Project }
 
+interface ProjectDevSession {
+  sessionId: string | null
+  logs: string[]
+  status: 'stopped' | 'running' | 'error'
+}
+
+const EMPTY_DEV_SESSION: ProjectDevSession = {
+  sessionId: null,
+  logs: [],
+  status: 'stopped',
+}
+
 const ProjectActions: React.FC = () => {
   const { show } = useAlertStore()
   const { handleError } = useTauriErrorHandler()
@@ -48,10 +60,15 @@ const ProjectActions: React.FC = () => {
     useSettingsStore()
   const [busyAction, setBusyAction] = useState<string | null>(null)
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null)
-  const [devSessionId, setDevSessionId] = useState<string | null>(null)
-  const devSessionIdRef = useRef<string | null>(null)
-  const [devLogs, setDevLogs] = useState<string[]>([])
-  const [devStatus, setDevStatus] = useState<'stopped' | 'running' | 'error'>('stopped')
+  const [devSessions, setDevSessions] = useState<Record<string, ProjectDevSession>>({})
+  const sessionToPathRef = useRef<Record<string, string>>({})
+
+  const currentDevSession = project
+    ? devSessions[project.path] || EMPTY_DEV_SESSION
+    : EMPTY_DEV_SESSION
+  const devSessionId = currentDevSession.sessionId
+  const devLogs = currentDevSession.logs
+  const devStatus = currentDevSession.status
 
   useEffect(() => {
     let unlistenDev: (() => void) | undefined
@@ -60,18 +77,49 @@ const ProjectActions: React.FC = () => {
       try {
         unlistenDev = await listen<DevServerOutputPayload>('dev-server-output', (event) => {
           const payload = event.payload
-          if (!devSessionIdRef.current || payload.sessionId !== devSessionIdRef.current) return
-          setDevLogs((logs) => [...logs, payload.line])
-          if (payload.status === 'stopped') {
-            setDevStatus('stopped')
-            devSessionIdRef.current = null
-            setDevSessionId(null)
+          const targetPath = sessionToPathRef.current[payload.sessionId]
+          if (!targetPath) return
+          setDevSessions((prev) => {
+            const existing = prev[targetPath] || EMPTY_DEV_SESSION
+            if (existing.sessionId !== payload.sessionId) return prev
+            const nextStatus =
+              payload.status === 'failed'
+                ? 'error'
+                : payload.status === 'stopped'
+                  ? 'stopped'
+                  : existing.status
+            const nextSessionId =
+              payload.status === 'stopped' || payload.status === 'failed'
+                ? null
+                : existing.sessionId
+            return {
+              ...prev,
+              [targetPath]: {
+                sessionId: nextSessionId,
+                logs: [...existing.logs, payload.line],
+                status: nextStatus,
+              },
+            }
+          })
+          if (payload.status === 'stopped' || payload.status === 'failed') {
+            delete sessionToPathRef.current[payload.sessionId]
           }
         })
         unlistenNpm = await listen<NpmProgressPayload>('npm-install-progress', (event) => {
           const payload = event.payload
-          if (!devSessionIdRef.current || payload.installId !== devSessionIdRef.current) return
-          setDevLogs((logs) => [...logs, payload.line])
+          const targetPath = sessionToPathRef.current[payload.installId]
+          if (!targetPath) return
+          setDevSessions((prev) => {
+            const existing = prev[targetPath] || EMPTY_DEV_SESSION
+            if (existing.sessionId !== payload.installId) return prev
+            return {
+              ...prev,
+              [targetPath]: {
+                ...existing,
+                logs: [...existing.logs, payload.line],
+              },
+            }
+          })
         })
       } catch {
         // Fallback for non-Tauri environments.
@@ -84,36 +132,59 @@ const ProjectActions: React.FC = () => {
     }
   }, [])
 
-  useEffect(() => {
-    devSessionIdRef.current = devSessionId
-  }, [devSessionId])
-
   const startDevServer = useCallback(async () => {
     if (!project) return
+    const targetPath = project.path
     const sessionId = `dev-${Date.now()}`
-    devSessionIdRef.current = sessionId
-    setDevSessionId(sessionId)
-    setDevLogs([])
-    setDevStatus('running')
+    sessionToPathRef.current[sessionId] = targetPath
+    setDevSessions((prev) => ({
+      ...prev,
+      [targetPath]: {
+        sessionId,
+        logs: [],
+        status: 'running',
+      },
+    }))
     try {
-      await tauriCommands.startDevServer(project.path, sessionId)
+      await tauriCommands.startDevServer(targetPath, sessionId)
     } catch (error) {
-      setDevStatus('error')
-      setDevLogs((logs) => [...logs, error instanceof Error ? error.message : String(error)])
+      delete sessionToPathRef.current[sessionId]
+      setDevSessions((prev) => {
+        const existing = prev[targetPath] || EMPTY_DEV_SESSION
+        return {
+          ...prev,
+          [targetPath]: {
+            sessionId: null,
+            logs: [...existing.logs, error instanceof Error ? error.message : String(error)],
+            status: 'error',
+          },
+        }
+      })
     }
   }, [project])
 
   const stopDevServer = useCallback(async () => {
-    if (!devSessionId) return
+    if (!project || !devSessionId) return
+    const targetPath = project.path
+    const targetSessionId = devSessionId
     try {
-      await tauriCommands.stopDevServer(devSessionId)
-      devSessionIdRef.current = null
-      setDevSessionId(null)
-      setDevStatus('stopped')
+      await tauriCommands.stopDevServer(targetSessionId)
+      delete sessionToPathRef.current[targetSessionId]
+      setDevSessions((prev) => {
+        const existing = prev[targetPath] || EMPTY_DEV_SESSION
+        return {
+          ...prev,
+          [targetPath]: {
+            ...existing,
+            sessionId: null,
+            status: 'stopped',
+          },
+        }
+      })
     } catch (error) {
       show('error', error instanceof Error ? error.message : String(error))
     }
-  }, [devSessionId, show])
+  }, [project, devSessionId, show])
 
   const handleOpenInExplorer = useCallback(
     async (path: string) => {
@@ -331,12 +402,27 @@ const ProjectActions: React.FC = () => {
       {devLogs.length > 0 && (
         <div className="overflow-hidden rounded-xl border border-border/70 bg-zinc-950">
           <div className="flex items-center justify-between border-b border-zinc-800 px-3 py-2 text-xs text-zinc-400">
-            <span>npm run dev {devStatus === 'running' ? '· running' : '· stopped'}</span>
+            <span>
+              npm run dev{' '}
+              {devStatus === 'running'
+                ? '· running'
+                : devStatus === 'error'
+                  ? '· failed'
+                  : '· stopped'}
+            </span>
             <Button
               variant="ghost"
               size="sm"
               className="h-7 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-              onClick={() => setDevLogs([])}
+              onClick={() =>
+                setDevSessions((prev) => ({
+                  ...prev,
+                  [project.path]: {
+                    ...(prev[project.path] || EMPTY_DEV_SESSION),
+                    logs: [],
+                  },
+                }))
+              }
             >
               Clear
             </Button>

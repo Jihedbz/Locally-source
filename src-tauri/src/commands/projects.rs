@@ -800,19 +800,36 @@ pub async fn start_dev_server(
         let wait_handle = handle.clone();
         let wait_session = session_id.clone();
         std::thread::spawn(move || {
-            if let Ok(mut guard) = wait_arc.lock() {
-                if let Some(mut child) = guard.take() {
-                    let _ = child.wait();
-                }
-            }
+            let exit_status = if let Ok(mut guard) = wait_arc.lock() {
+                guard.take().and_then(|mut child| child.wait().ok())
+            } else {
+                None
+            };
             pm.unregister(&wait_session);
+            let (status, line) = match exit_status {
+                Some(s) if s.success() => ("stopped", "Dev server stopped.".to_string()),
+                Some(s) => (
+                    "failed",
+                    format!(
+                        "Dev server exited with status {}.",
+                        s.code()
+                            .map(|c| c.to_string())
+                            .unwrap_or_else(|| "unknown".to_string())
+                    ),
+                ),
+                None => ("stopped", "Dev server stopped.".to_string()),
+            };
             let _ = wait_handle.emit(
                 "dev-server-output",
                 crate::types::DevServerOutputPayload {
                     session_id: wait_session,
-                    line: "Dev server stopped.".to_string(),
-                    stream: "stdout".to_string(),
-                    status: "stopped".to_string(),
+                    line,
+                    stream: if status == "failed" {
+                        "stderr".to_string()
+                    } else {
+                        "stdout".to_string()
+                    },
+                    status: status.to_string(),
                 },
             );
         });
