@@ -72,6 +72,110 @@ const GitBadge = memo(({ projectPath }: { projectPath: string }) => {
   )
 })
 
+interface ProjectItemProps {
+  project: Project
+  isSelected: boolean
+  onSelect: (project: Project) => void
+}
+
+const ProjectCard = memo(({ project, isSelected, onSelect }: ProjectItemProps) => (
+  <Card
+    className={`hover-lift cursor-pointer transition-all duration-300 shadow-sm ${getProjectColor(
+      project.type,
+      project.color
+    )} border bg-background/70 ${isSelected ? 'ring-2 ring-primary' : 'border-opacity-80'}`}
+    onClick={() => onSelect(project)}
+  >
+    <CardHeader className="pb-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary/10 text-secondary">
+            {getProjectIcon(project.type)}
+          </div>
+          <div className="min-w-0">
+            <CardTitle className="text-lg">{project.name}</CardTitle>
+            <CardDescription className="capitalize">{project.type}</CardDescription>
+            {project.tags && project.tags.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {project.tags.map((tag) => (
+                  <Badge key={tag} variant="outline" className="text-[10px]">
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        {project.pinned && (
+          <Badge variant="secondary" className="rounded-full px-3 py-1 text-xs font-semibold">
+            <Pin className="mr-1 h-3.5 w-3.5" />
+            Pinned
+          </Badge>
+        )}
+      </div>
+    </CardHeader>
+    <CardContent>
+      <div className="grid gap-3 text-sm text-muted-foreground">
+        <div
+          className="min-w-0 max-w-full overflow-hidden rounded-2xl bg-muted/50 p-3 text-xs leading-5 break-all text-muted-foreground"
+          title={project.path}
+        >
+          {project.path}
+        </div>
+        <div className="flex items-center justify-between text-xs uppercase tracking-[0.18em] text-muted-foreground/80">
+          <span>
+            {project.createdAt ? new Date(project.createdAt).toLocaleDateString() : 'Unknown'}
+          </span>
+          <div className="flex items-center gap-2">
+            <GitBadge projectPath={project.path} />
+            <span>{project.type.toUpperCase()}</span>
+          </div>
+        </div>
+      </div>
+    </CardContent>
+  </Card>
+))
+
+const ProjectListItem = memo(({ project, isSelected, onSelect }: ProjectItemProps) => (
+  <Card
+    className={`hover-lift cursor-pointer transition-all duration-300 shadow-sm ${getProjectColor(
+      project.type,
+      project.color
+    )} border bg-background/70 ${isSelected ? 'ring-2 ring-primary' : 'border-opacity-80'}`}
+    onClick={() => onSelect(project)}
+  >
+    <CardContent className="p-4">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted/40 text-muted-foreground">
+            {getProjectIcon(project.type)}
+          </div>
+          <div>
+            <h3 className="font-semibold text-base">{project.name}</h3>
+            <p className="text-sm text-muted-foreground capitalize">{project.type}</p>
+            {project.tags && project.tags.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {project.tags.map((tag) => (
+                  <Badge key={tag} variant="outline" className="text-[10px]">
+                    {tag}
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="text-right text-sm text-muted-foreground flex flex-col items-end gap-1">
+          <p>{new Date(project.createdAt || Date.now()).toLocaleDateString()}</p>
+          <div className="flex items-center gap-1.5">
+            <GitBadge projectPath={project.path} />
+            {project.pinned && <Badge variant="secondary">Pinned</Badge>}
+          </div>
+        </div>
+      </div>
+    </CardContent>
+  </Card>
+))
+
 const Projects = () => {
   const navigate = useNavigate()
   const [tagFilter, setTagFilter] = useState('all')
@@ -102,108 +206,6 @@ const Projects = () => {
     },
     [setSelectedProject, touchProject]
   )
-
-  const ProjectCard = memo(({ project }: { project: Project }) => (
-    <Card
-      className={`hover-lift cursor-pointer transition-all duration-300 shadow-sm ${getProjectColor(
-        project.type,
-        project.color
-      )} border bg-background/70 ${
-        selectedProject?.name === project.name ? 'ring-2 ring-primary' : 'border-opacity-80'
-      }`}
-      onClick={() => handleProjectClick(project)}
-    >
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary/10 text-secondary">
-              {getProjectIcon(project.type)}
-            </div>
-            <div className="min-w-0">
-              <CardTitle className="text-lg">{project.name}</CardTitle>
-              <CardDescription className="capitalize">{project.type}</CardDescription>
-              {project.tags && project.tags.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {project.tags.map((tag) => (
-                    <Badge key={tag} variant="outline" className="text-[10px]">
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-          {project.pinned && (
-            <Badge variant="secondary" className="rounded-full px-3 py-1 text-xs font-semibold">
-              <Pin className="mr-1 h-3.5 w-3.5" />
-              Pinned
-            </Badge>
-          )}
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="grid gap-3 text-sm text-muted-foreground">
-          <div
-            className="min-w-0 max-w-full overflow-hidden rounded-2xl bg-muted/50 p-3 text-xs leading-5 break-all text-muted-foreground"
-            title={project.path}
-          >
-            {project.path}
-          </div>
-          <div className="flex items-center justify-between text-xs uppercase tracking-[0.18em] text-muted-foreground/80">
-            <span>
-              {project.createdAt ? new Date(project.createdAt).toLocaleDateString() : 'Unknown'}
-            </span>
-            <div className="flex items-center gap-2">
-              <GitBadge projectPath={project.path} />
-              <span>{project.type.toUpperCase()}</span>
-            </div>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  ))
-
-  const ProjectListItem = memo(({ project }: { project: Project }) => (
-    <Card
-      className={`hover-lift cursor-pointer transition-all duration-300 shadow-sm ${getProjectColor(
-        project.type,
-        project.color
-      )} border bg-background/70 ${
-        selectedProject?.name === project.name ? 'ring-2 ring-primary' : 'border-opacity-80'
-      }`}
-      onClick={() => handleProjectClick(project)}
-    >
-      <CardContent className="p-4">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted/40 text-muted-foreground">
-              {getProjectIcon(project.type)}
-            </div>
-            <div>
-              <h3 className="font-semibold text-base">{project.name}</h3>
-              <p className="text-sm text-muted-foreground capitalize">{project.type}</p>
-              {project.tags && project.tags.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {project.tags.map((tag) => (
-                    <Badge key={tag} variant="outline" className="text-[10px]">
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="text-right text-sm text-muted-foreground flex flex-col items-end gap-1">
-            <p>{new Date(project.createdAt || Date.now()).toLocaleDateString()}</p>
-            <div className="flex items-center gap-1.5">
-              <GitBadge projectPath={project.path} />
-              {project.pinned && <Badge variant="secondary">Pinned</Badge>}
-            </div>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  ))
 
   return (
     <div className="min-h-full flex-1 px-4 py-5 md:px-6 md:py-7">
@@ -421,9 +423,19 @@ const Projects = () => {
               <div className={viewMode === 'grid' ? 'grid gap-3 md:grid-cols-2' : 'space-y-3'}>
                 {filteredProjects.map((project) =>
                   viewMode === 'grid' ? (
-                    <ProjectCard key={project.name} project={project} />
+                    <ProjectCard
+                      key={project.name}
+                      project={project}
+                      isSelected={selectedProject?.name === project.name}
+                      onSelect={handleProjectClick}
+                    />
                   ) : (
-                    <ProjectListItem key={project.name} project={project} />
+                    <ProjectListItem
+                      key={project.name}
+                      project={project}
+                      isSelected={selectedProject?.name === project.name}
+                      onSelect={handleProjectClick}
+                    />
                   )
                 )}
               </div>
