@@ -244,7 +244,7 @@ pub async fn check_npm_availability() -> AppResult<crate::types::NpmAvailability
 
 #[command]
 pub async fn init_package_json(path: String) -> AppResult<String> {
-    let project_path = get_managed_project_path(&path)?;
+    let project_path = validate_project_dir_path(&path)?;
     task::spawn_blocking(move || {
         let package_json = project_path.join("package.json");
         if package_json.exists() {
@@ -259,7 +259,7 @@ pub async fn init_package_json(path: String) -> AppResult<String> {
 
 #[command]
 pub async fn get_npm_packages(path: String) -> AppResult<Vec<crate::types::NpmPackage>> {
-    let project_path = get_managed_project_path(&path)?;
+    let project_path = validate_project_dir_path(&path)?;
     task::spawn_blocking(move || {
         let package_json = project_path.join("package.json");
         if !package_json.exists() {
@@ -325,7 +325,7 @@ pub fn parse_npm_outdated_json(
 
 #[command]
 pub async fn get_npm_outdated(path: String) -> AppResult<Vec<crate::types::NpmOutdatedPackage>> {
-    let project_path = get_managed_project_path(&path)?;
+    let project_path = validate_project_dir_path(&path)?;
     task::spawn_blocking(move || {
         let package_json = project_path.join("package.json");
         if !package_json.exists() {
@@ -594,7 +594,7 @@ pub async fn install_npm_package(
     handle: AppHandle,
     process_mgr: State<'_, ProcessManager>,
 ) -> AppResult<String> {
-    let project_path = get_managed_project_path(&path)?;
+    let project_path = validate_project_dir_path(&path)?;
     let package_spec = if let Some(ver) = version {
         if ver.trim().is_empty() {
             package
@@ -646,7 +646,7 @@ pub async fn remove_npm_package(
     handle: AppHandle,
     process_mgr: State<'_, ProcessManager>,
 ) -> AppResult<String> {
-    let project_path = get_managed_project_path(&path)?;
+    let project_path = validate_project_dir_path(&path)?;
     let pm = process_mgr.inner().clone();
     task::spawn_blocking(move || {
         execute_npm_with_progress(
@@ -677,7 +677,7 @@ pub async fn start_dev_server(
     handle: AppHandle,
     process_mgr: State<'_, ProcessManager>,
 ) -> AppResult<String> {
-    let project_path = get_managed_project_path(&path)?;
+    let project_path = validate_project_dir_path(&path)?;
     let package_json = project_path.join("package.json");
     if !package_json.exists() {
         return Err(AppError::FileNotFound(
@@ -1000,7 +1000,7 @@ pub fn parse_npm_audit_json(content: &str) -> AppResult<crate::types::NpmAuditRe
 
 #[command]
 pub async fn audit_npm_packages(path: String) -> AppResult<crate::types::NpmAuditReport> {
-    let project_path = get_managed_project_path(&path)?;
+    let project_path = validate_project_dir_path(&path)?;
     task::spawn_blocking(move || {
         let package_json = project_path.join("package.json");
         if !package_json.exists() {
@@ -1051,7 +1051,7 @@ pub async fn fix_npm_audit(
     handle: AppHandle,
     process_mgr: State<'_, ProcessManager>,
 ) -> AppResult<String> {
-    let project_path = get_managed_project_path(&path)?;
+    let project_path = validate_project_dir_path(&path)?;
     let mut args = vec!["audit".to_string(), "fix".to_string()];
     if force {
         args.push("--force".to_string());
@@ -1067,7 +1067,10 @@ pub async fn fix_npm_audit(
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_npm_audit_json, parse_npm_outdated_json, validate_project_name};
+    use super::{
+        ensure_path_within_dir, parse_npm_audit_json, parse_npm_outdated_json,
+        validate_project_name,
+    };
 
     #[test]
     fn parses_npm_outdated_json() {
@@ -1203,6 +1206,31 @@ mod tests {
             Some("7.23.0")
         );
     }
+
+    #[test]
+    fn validates_managed_project_paths() {
+        let base = std::env::temp_dir().join(format!(
+            "locally_managed_path_test_{}",
+            std::process::id()
+        ));
+        let managed_root = base.join("projects");
+        let child_project = managed_root.join("my-app");
+        let outside_project = base.join("outside-app");
+
+        std::fs::create_dir_all(&child_project).expect("failed to create child project dir");
+        std::fs::create_dir_all(&outside_project).expect("failed to create outside project dir");
+
+        let ok = ensure_path_within_dir(&managed_root, &child_project);
+        assert!(ok.is_ok());
+
+        let root_err = ensure_path_within_dir(&managed_root, &managed_root);
+        assert!(root_err.is_err());
+
+        let outside_err = ensure_path_within_dir(&managed_root, &outside_project);
+        assert!(outside_err.is_err());
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
 }
 
 pub fn validate_project_name(name: &str) -> AppResult<()> {
@@ -1292,8 +1320,24 @@ pub fn validate_project_dir_path(path: &str) -> AppResult<PathBuf> {
     Ok(candidate)
 }
 
+pub fn ensure_path_within_dir(base_dir: &Path, target_path: &Path) -> AppResult<PathBuf> {
+    let canonical_base = base_dir.canonicalize().map_err(AppError::Io)?;
+    let canonical_target = target_path.canonicalize().map_err(AppError::Io)?;
+
+    if canonical_target == canonical_base || !canonical_target.starts_with(&canonical_base) {
+        return Err(AppError::PermissionDenied(
+            "Path is outside the managed projects directory. Remove from workspace library instead."
+                .to_string(),
+        ));
+    }
+
+    Ok(canonical_target)
+}
+
 pub fn get_managed_project_path(path: &str) -> AppResult<PathBuf> {
-    validate_project_dir_path(path)
+    let candidate = validate_project_dir_path(path)?;
+    let projects_root = get_project_path()?;
+    ensure_path_within_dir(&projects_root, &candidate)
 }
 
 pub fn detect_project_in_dir(path: &Path) -> Option<crate::types::DiscoveredProject> {

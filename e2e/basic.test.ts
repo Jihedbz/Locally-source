@@ -49,13 +49,13 @@ test('cleans and deletes a project', async ({ page }) => {
   await page.getByText('cleanup-app', { exact: true }).click()
 
   await page.getByRole('button', { name: 'More actions' }).click()
-  page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('menuitem', { name: 'Clean project' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Clean project' }).click()
   await expect(page.getByText('cleanup-app has been cleaned.')).toBeVisible()
 
   await page.getByRole('button', { name: 'More actions' }).click()
-  page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('menuitem', { name: 'Delete project' }).click()
-  await expect(page.getByText('cleanup-app deleted successfully.')).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete project' }).click()
+  await expect(page.getByText('cleanup-app deleted permanently from disk.')).toBeVisible()
   await expect(page.getByText('Your library is empty')).toBeVisible()
 })
