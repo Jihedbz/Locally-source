@@ -246,6 +246,7 @@ export function ImportProjectsDialog({
                         <Checkbox
                           checked={isChecked}
                           disabled={isAlreadyAdded}
+                          onClick={(event) => event.stopPropagation()}
                           onCheckedChange={() => handleToggleSelect(proj.path)}
                         />
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted">
