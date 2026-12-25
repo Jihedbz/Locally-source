@@ -16,14 +16,17 @@ import { Badge } from '@/components/ui/badge'
 import { useSettingsStore } from '@/store/settingsStore'
 import { useTheme } from '@/components/ui/themeprovider'
 import { Monitor, Moon, Sun, FolderOpen, Code, Terminal, Settings, RotateCcw } from 'lucide-react'
+import { useAlertStore } from '@/store/alertStore'
 
 const SettingsPage = () => {
   const { setTheme } = useTheme()
   const settings = useSettingsStore()
+  const { show } = useAlertStore()
   const [tempSettings, setTempSettings] = useState(settings)
 
   const handleSave = () => {
     settings.updateSettings(tempSettings)
+    show('success', 'Settings saved successfully')
   }
 
   const handleReset = () => {
@@ -247,47 +250,6 @@ const SettingsPage = () => {
             </CardContent>
           </Card>
 
-          {/* Updates & Development */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Updates & Development</CardTitle>
-              <CardDescription>Application updates and development features</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>Auto-check for Updates</Label>
-                  <p className="text-sm text-muted-foreground">
-                    Automatically check for application updates
-                  </p>
-                </div>
-                <Switch
-                  checked={tempSettings.autoCheckUpdates}
-                  onCheckedChange={(checked) =>
-                    setTempSettings({ ...tempSettings, autoCheckUpdates: checked })
-                  }
-                />
-              </div>
-
-              <Separator />
-
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <Label>Developer Tools</Label>
-                  <p className="text-sm text-muted-foreground">
-                    Show developer tools and debug information
-                  </p>
-                </div>
-                <Switch
-                  checked={tempSettings.showDevTools}
-                  onCheckedChange={(checked) =>
-                    setTempSettings({ ...tempSettings, showDevTools: checked })
-                  }
-                />
-              </div>
-            </CardContent>
-          </Card>
-
           {/* Status */}
           <Card>
             <CardHeader>
@@ -299,8 +261,6 @@ const SettingsPage = () => {
                 <Badge variant="secondary">Theme: {tempSettings.theme}</Badge>
                 <Badge variant="secondary">Editor: {tempSettings.preferredEditor}</Badge>
                 <Badge variant="secondary">Terminal: {tempSettings.preferredTerminal}</Badge>
-                {tempSettings.autoCheckUpdates && <Badge variant="secondary">Auto Updates</Badge>}
-                {tempSettings.showDevTools && <Badge variant="secondary">Dev Tools</Badge>}
               </div>
             </CardContent>
           </Card>

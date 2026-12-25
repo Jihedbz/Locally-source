@@ -36,7 +36,7 @@ pub fn run() {
         .plugin(tauri_plugin_persisted_scope::init())
         .setup(|app| {
             let handle = app.handle();
-            let _ = commands::projects::init_project_path(&handle);
+            let _ = commands::projects::init_project_path(&handle, None);
             app.manage(utils::ProcessManager::default());
             Ok(())
         })
