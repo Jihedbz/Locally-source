@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { appDataDir, join } from '@tauri-apps/api/path'
+import { join } from '@tauri-apps/api/path'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
@@ -10,6 +10,8 @@ import { useAlertStore } from '@/store/alertStore'
 import { useProjectStore } from '@/store/projectStore'
 import { Project } from '@/types/project'
 import { Loader2 } from 'lucide-react'
+import { useSettingsStore } from '@/store/settingsStore'
+import { getProjectRoot } from '@/lib/projectPath'
 
 interface FormState {
   name: string
@@ -34,6 +36,7 @@ export function AddNextProjectDialog() {
   const [isCreating, setIsCreating] = useState(false)
   const { show } = useAlertStore()
   const addProject = useProjectStore((state) => state.addProject)
+  const defaultProjectPath = useSettingsStore((state) => state.defaultProjectPath)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const handleChange = (name: keyof FormState, value: boolean | string) => {
@@ -52,8 +55,7 @@ export function AddNextProjectDialog() {
 
     setIsCreating(true)
     try {
-      const appDataDirPath = await appDataDir()
-      const baseProjectPath = await join(appDataDirPath, 'projects')
+      const baseProjectPath = await getProjectRoot(defaultProjectPath)
       const fullProjectPath = await join(baseProjectPath, projectName)
       const now = new Date().toISOString()
 
@@ -65,6 +67,7 @@ export function AddNextProjectDialog() {
         src: form.src ? 'yes' : 'no',
         appRouter: form.appRouter ? 'yes' : 'no',
         turbopack: form.turbopack ? 'yes' : 'no',
+        projectPath: baseProjectPath,
       })
 
       const newProject: Project = {

@@ -11,19 +11,32 @@ use tokio::task;
 static PROJECTS_PATH: Lazy<Mutex<Option<PathBuf>>> = Lazy::new(|| Mutex::new(None));
 
 /// Initialize the projects path once
-pub fn init_project_path(handle: &AppHandle) -> AppResult<()> {
+pub fn init_project_path(handle: &AppHandle, project_path: Option<String>) -> AppResult<()> {
     let mut path_guard = PROJECTS_PATH
         .lock()
         .map_err(|_| AppError::PermissionDenied("Failed to acquire lock".to_string()))?;
-    if path_guard.is_none() {
+    let path = if let Some(configured_path) = project_path {
+        let path = PathBuf::from(configured_path);
+        if !path.exists() {
+            fs::create_dir_all(&path).map_err(|e| AppError::Io(e))?;
+        }
+        Some(path)
+    } else if path_guard.is_none() {
         if let Ok(mut path) = handle.path().app_data_dir() {
             path.push("projects");
 
             if !path.exists() {
                 fs::create_dir_all(&path).map_err(|e| AppError::Io(e))?;
             }
-            *path_guard = Some(path);
+            Some(path)
+        } else {
+            None
         }
+    } else {
+        path_guard.clone()
+    };
+    if let Some(path) = path {
+        *path_guard = Some(path);
     }
     Ok(())
 }
@@ -43,10 +56,14 @@ pub fn get_project_path() -> AppResult<PathBuf> {
 /// * `name` - The name of the new project.
 /// * `handle` - The Tauri application handle.
 #[command]
-pub async fn create_angular_project(name: String, handle: AppHandle) -> AppResult<String> {
+pub async fn create_angular_project(
+    name: String,
+    project_path: Option<String>,
+    handle: AppHandle,
+) -> AppResult<String> {
     log::info!("Creating Angular project: {}", name);
     validate_project_name(&name)?;
-    init_project_path(&handle)?;
+    init_project_path(&handle, project_path)?;
     let path = get_project_path()?;
 
     task::spawn_blocking(move || {
@@ -87,9 +104,12 @@ pub async fn create_next_project(
     src: String,
     app_router: String,
     turbopack: String,
+    project_path: Option<String>,
+    handle: AppHandle,
 ) -> AppResult<String> {
     log::info!("Creating Next.js project: {}", name);
     validate_project_name(&name)?;
+    init_project_path(&handle, project_path)?;
     let project_path = get_project_path()?;
     let project_dir = project_path.join(&name);
 
@@ -1508,10 +1528,14 @@ pub async fn scan_directory_for_projects(
 }
 
 #[command]
-pub async fn create_react_project(name: String, handle: AppHandle) -> AppResult<String> {
+pub async fn create_react_project(
+    name: String,
+    project_path: Option<String>,
+    handle: AppHandle,
+) -> AppResult<String> {
     log::info!("Creating React project: {}", name);
     validate_project_name(&name)?;
-    init_project_path(&handle)?;
+    init_project_path(&handle, project_path)?;
     let path = get_project_path()?;
     let command = if cfg!(target_os = "windows") {
         "npx.cmd"
@@ -1535,10 +1559,14 @@ pub async fn create_react_project(name: String, handle: AppHandle) -> AppResult<
 }
 
 #[command]
-pub async fn create_vue_project(name: String, handle: AppHandle) -> AppResult<String> {
+pub async fn create_vue_project(
+    name: String,
+    project_path: Option<String>,
+    handle: AppHandle,
+) -> AppResult<String> {
     log::info!("Creating Vue project: {}", name);
     validate_project_name(&name)?;
-    init_project_path(&handle)?;
+    init_project_path(&handle, project_path)?;
     let path = get_project_path()?;
     let command = if cfg!(target_os = "windows") {
         "npx.cmd"

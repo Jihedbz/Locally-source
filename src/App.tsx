@@ -29,16 +29,24 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/s
 import GlobalAlert from './components/Structure/globalAlert'
 import ErrorBoundary from './components/ErrorBoundary'
 import { useProjectStore } from './store/projectStore'
-import { useEffect } from 'react'
+import { useSettingsStore } from './store/settingsStore'
+import { useEffect, useState } from 'react'
 
 function App() {
   const location = useLocation()
   const loadProjects = useProjectStore((state) => state.loadProjects)
+  const sidebarCollapsed = useSettingsStore((state) => state.sidebarCollapsed)
+  const updateSettings = useSettingsStore((state) => state.updateSettings)
+  const [sidebarOpen, setSidebarOpen] = useState(!sidebarCollapsed)
   const pathnames = location.pathname.split('/').filter(Boolean)
 
   useEffect(() => {
     loadProjects()
   }, [loadProjects])
+
+  useEffect(() => {
+    setSidebarOpen(!sidebarCollapsed)
+  }, [sidebarCollapsed])
 
   const routeMap: Record<string, string> = {
     '': 'Home',
@@ -59,7 +67,13 @@ function App() {
     <ErrorBoundary>
       <ThemeProvider defaultTheme="light" storageKey="vite-ui-theme">
         {/* no <Router> here anymore */}
-        <SidebarProvider>
+        <SidebarProvider
+          open={sidebarOpen}
+          onOpenChange={(open) => {
+            setSidebarOpen(open)
+            updateSettings({ sidebarCollapsed: !open })
+          }}
+        >
           <AppSidebar />
           <SidebarInset className="h-svh min-h-0 overflow-y-auto">
             <div className="flex min-h-full flex-1 flex-col bg-gradient-to-br from-background via-background to-muted/20">
