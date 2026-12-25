@@ -176,14 +176,14 @@ export async function invokeWithErrorHandling<T>(
  */
 export const tauriCommands = {
   // Project operations
-  createAngularProject: (name: string) =>
-    invokeWithErrorHandling<string>('create_angular_project', { name }),
+  createAngularProject: (name: string, projectPath?: string) =>
+    invokeWithErrorHandling<string>('create_angular_project', { name, projectPath }),
 
-  createReactProject: (name: string) =>
-    invokeWithErrorHandling<string>('create_react_project', { name }),
+  createReactProject: (name: string, projectPath?: string) =>
+    invokeWithErrorHandling<string>('create_react_project', { name, projectPath }),
 
-  createVueProject: (name: string) =>
-    invokeWithErrorHandling<string>('create_vue_project', { name }),
+  createVueProject: (name: string, projectPath?: string) =>
+    invokeWithErrorHandling<string>('create_vue_project', { name, projectPath }),
 
   createNextProject: (params: {
     name: string
@@ -193,6 +193,7 @@ export const tauriCommands = {
     src: string
     appRouter: string
     turbopack: string
+    projectPath?: string
   }) => invokeWithErrorHandling<string>('create_next_project', params),
 
   deleteProject: (path: string) => invokeWithErrorHandling<string>('delete_project', { path }),

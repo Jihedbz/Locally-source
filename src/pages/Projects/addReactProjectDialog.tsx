@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { appDataDir, join } from '@tauri-apps/api/path'
+import { join } from '@tauri-apps/api/path'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
@@ -9,11 +9,14 @@ import { useAlertStore } from '@/store/alertStore'
 import { useProjectStore } from '@/store/projectStore'
 import { tauriCommands } from '@/lib/tauriUtils'
 import { Project } from '@/types/project'
+import { useSettingsStore } from '@/store/settingsStore'
+import { getProjectRoot } from '@/lib/projectPath'
 
 export function AddReactProjectDialog() {
   const [isCreating, setIsCreating] = useState(false)
   const { show } = useAlertStore()
   const addProject = useProjectStore((state) => state.addProject)
+  const defaultProjectPath = useSettingsStore((state) => state.defaultProjectPath)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -26,9 +29,9 @@ export function AddReactProjectDialog() {
 
     setIsCreating(true)
     try {
-      const projectRoot = await join(await appDataDir(), 'projects')
+      const projectRoot = await getProjectRoot(defaultProjectPath)
       const projectPath = await join(projectRoot, projectName)
-      await tauriCommands.createReactProject(projectName)
+      await tauriCommands.createReactProject(projectName, projectRoot)
       const project: Project = {
         name: projectName,
         path: projectPath,

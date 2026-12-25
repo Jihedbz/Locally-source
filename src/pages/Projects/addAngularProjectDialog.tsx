@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { appDataDir, join } from '@tauri-apps/api/path'
+import { join } from '@tauri-apps/api/path'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -9,11 +9,14 @@ import { useAlertStore } from '@/store/alertStore'
 import { useProjectStore } from '@/store/projectStore'
 import { Project } from '@/types/project'
 import { Loader2 } from 'lucide-react'
+import { useSettingsStore } from '@/store/settingsStore'
+import { getProjectRoot } from '@/lib/projectPath'
 
 export function AddAngularProjectDialog() {
   const [isCreating, setIsCreating] = useState(false)
   const { show } = useAlertStore()
   const addProject = useProjectStore((state) => state.addProject)
+  const defaultProjectPath = useSettingsStore((state) => state.defaultProjectPath)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -27,12 +30,14 @@ export function AddAngularProjectDialog() {
 
     setIsCreating(true)
     try {
-      const appDataDirPath = await appDataDir()
-      const baseProjectPath = await join(appDataDirPath, 'projects')
+      const baseProjectPath = await getProjectRoot(defaultProjectPath)
       const fullProjectPath = await join(baseProjectPath, projectName)
       const now = new Date().toISOString()
 
-      await invoke<string>('create_angular_project', { name: projectName })
+      await invoke<string>('create_angular_project', {
+        name: projectName,
+        projectPath: baseProjectPath,
+      })
 
       const newProject: Project = {
         name: projectName,
