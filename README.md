@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img alt="Locally project dashboard" src="public\locally-dashboard.png" />
+  <img alt="Locally project dashboard" src="public\locally-hero.png" />
 </p>
 
 Locally is an open-source desktop application built with React, TypeScript, Rust, and Tauri. It brings project creation, package management, development-server controls, cleanup, Git status, and developer utilities into one native workspace.
@@ -27,15 +27,15 @@ Locally is an open-source desktop application built with React, TypeScript, Rust
 ## Screenshots
 
 <p align="center">
-  <img alt="Locally projects screenshot placeholder" src="public\projects-dashboard.png" />
+  <img alt="Locally projects screenshot placeholder" src="public\locally-projects.png" />
 </p>
 
 <p align="center">
-  <img alt="Locally package management screenshot placeholder" src="public\npm-management.png" />
+  <img alt="Locally package management screenshot placeholder" src="public\locally-packages.png" />
 </p>
 
 <p align="center">
-  <img alt="Locally security and audit" src="public\security-audit.png" />
+  <img alt="Locally security and audit" src="public\locally-security.png" />
 </p>
 
 ## Features
