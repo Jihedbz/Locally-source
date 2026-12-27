@@ -97,6 +97,18 @@ export interface NpmAuditReport {
   vulnerabilities: NpmVulnerabilityItem[]
 }
 
+export interface CleanupItem {
+  path: string
+  relativePath: string
+  size: number
+  isDir: boolean
+}
+
+export interface CleanupPreview {
+  items: CleanupItem[]
+  totalSize: number
+}
+
 export class TauriCommandError extends Error implements TauriError {
   public code?: string
   public command?: string
@@ -224,7 +236,11 @@ export const tauriCommands = {
   openTerminal: (path: string, terminal?: string, customTerminalPath?: string) =>
     invokeWithErrorHandling<string>('open_terminal', { path, terminal, customTerminalPath }),
 
-  cleanProject: (path: string) => invokeWithErrorHandling<string>('clean_project', { path }),
+  previewCleanProject: (path: string) =>
+    invokeWithErrorHandling<CleanupPreview>('preview_clean_project', { path }),
+
+  cleanProject: (path: string, selectedPaths?: string[]) =>
+    invokeWithErrorHandling<string>('clean_project', { path, selectedPaths }),
 
   // Utility operations
   getOperatingSystem: () => invokeWithErrorHandling<string>('get_operating_system'),

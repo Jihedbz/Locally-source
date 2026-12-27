@@ -50,6 +50,9 @@ test('cleans and deletes a project', async ({ page }) => {
 
   await page.getByRole('button', { name: 'More actions' }).click()
   await page.getByRole('menuitem', { name: 'Clean project' }).click()
+  await expect(page.getByRole('dialog').getByText('node_modules')).toBeVisible()
+  await expect(page.getByRole('dialog').getByText('dist')).toBeVisible()
+  await expect(page.getByRole('dialog').getByText('432.00 MB')).toBeVisible()
   await page.getByRole('dialog').getByRole('button', { name: 'Clean project' }).click()
   await expect(page.getByText('cleanup-app has been cleaned.')).toBeVisible()
 
