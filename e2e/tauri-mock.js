@@ -33,6 +33,27 @@
         return 'Project created successfully.'
       }
 
+      if (command === 'preview_clean_project') {
+        const basePath = args.path || `${appDataPath}/projects/cleanup-app`
+        return {
+          items: [
+            {
+              path: `${basePath}/node_modules`,
+              relativePath: 'node_modules',
+              size: 420 * 1024 * 1024,
+              isDir: true,
+            },
+            {
+              path: `${basePath}/dist`,
+              relativePath: 'dist',
+              size: 12 * 1024 * 1024,
+              isDir: true,
+            },
+          ],
+          totalSize: 432 * 1024 * 1024,
+        }
+      }
+
       if (
         command === 'open_in_explorer' ||
         command === 'open_in_vscode' ||

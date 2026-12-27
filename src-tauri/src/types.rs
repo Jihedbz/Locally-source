@@ -158,6 +158,22 @@ pub struct NpmAuditReport {
     pub vulnerabilities: Vec<NpmVulnerabilityItem>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanupItem {
+    pub path: String,
+    pub relative_path: String,
+    pub size: u64,
+    pub is_dir: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanupPreview {
+    pub items: Vec<CleanupItem>,
+    pub total_size: u64,
+}
+
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {

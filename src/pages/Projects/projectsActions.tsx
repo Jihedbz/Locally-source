@@ -34,6 +34,7 @@ import { Project } from '@/types/project'
 import { useProjectStore } from '@/store/projectStore'
 import { useSettingsStore } from '@/store/settingsStore'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { CleanupPreviewDialog } from './cleanupPreviewDialog'
 
 type Confirmation =
   | { action: 'clean'; path: string; projectName: string }
@@ -253,20 +254,23 @@ const ProjectActions: React.FC = () => {
     [project]
   )
 
-  const confirmCleanProject = useCallback(async () => {
-    if (!confirmation || confirmation.action !== 'clean') return
-    setBusyAction('clean')
-    try {
-      await tauriCommands.cleanProject(confirmation.path)
-      show('success', `${confirmation.projectName} has been cleaned.`)
-      setConfirmation(null)
-    } catch (error) {
-      const message = handleError(error, 'cleaning project')
-      show('error', `Failed to clean ${confirmation.projectName}: ${message}`)
-    } finally {
-      setBusyAction(null)
-    }
-  }, [confirmation, show, handleError])
+  const confirmCleanProject = useCallback(
+    async (selectedPaths: string[]) => {
+      if (!confirmation || confirmation.action !== 'clean') return
+      setBusyAction('clean')
+      try {
+        await tauriCommands.cleanProject(confirmation.path, selectedPaths)
+        show('success', `${confirmation.projectName} has been cleaned.`)
+        setConfirmation(null)
+      } catch (error) {
+        const message = handleError(error, 'cleaning project')
+        show('error', `Failed to clean ${confirmation.projectName}: ${message}`)
+      } finally {
+        setBusyAction(null)
+      }
+    },
+    [confirmation, show, handleError]
+  )
 
   const togglePinProject = useCallback(
     async (projectName: string) => {
@@ -475,20 +479,31 @@ const ProjectActions: React.FC = () => {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <ConfirmDialog
-        open={confirmation !== null}
+      <CleanupPreviewDialog
+        open={confirmation?.action === 'clean'}
         onOpenChange={(open) => {
           if (!open && !busyAction) setConfirmation(null)
         }}
-        title={confirmation?.action === 'delete' ? 'Delete project?' : 'Clean project?'}
+        projectName={confirmation?.action === 'clean' ? confirmation.projectName : project.name}
+        projectPath={confirmation?.action === 'clean' ? confirmation.path : project.path}
+        onConfirm={confirmCleanProject}
+        isBusy={busyAction === 'clean'}
+      />
+
+      <ConfirmDialog
+        open={confirmation?.action === 'delete'}
+        onOpenChange={(open) => {
+          if (!open && !busyAction) setConfirmation(null)
+        }}
+        title="Delete project?"
         description={
           confirmation?.action === 'delete'
             ? `Delete ${confirmation.project.name} permanently? This removes the project from disk.`
-            : `Clean ${confirmation?.projectName || 'this project'}? This removes node_modules, build output, and temporary files.`
+            : ''
         }
-        confirmLabel={confirmation?.action === 'delete' ? 'Delete project' : 'Clean project'}
-        onConfirm={confirmation?.action === 'delete' ? confirmDeleteProject : confirmCleanProject}
-        isBusy={Boolean(busyAction)}
+        confirmLabel="Delete project"
+        onConfirm={confirmDeleteProject}
+        isBusy={busyAction === 'delete'}
       />
     </div>
   )

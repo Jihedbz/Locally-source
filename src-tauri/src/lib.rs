@@ -71,6 +71,7 @@ pub fn run() {
             commands::git::get_git_status,
             commands::git::git_fetch,
             commands::git::git_pull,
+            commands::cleanup::preview_clean_project,
             commands::cleanup::clean_project,
         ])
         .build(tauri::generate_context!())
