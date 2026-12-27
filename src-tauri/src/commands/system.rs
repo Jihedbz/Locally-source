@@ -33,7 +33,7 @@ pub fn open_in_explorer(path: String) -> AppResult<String> {
     }
 
     let result = if cfg!(target_os = "windows") {
-        launch_detached("explorer", &["/select,", &path], None)
+        launch_detached("explorer", &[&path], None)
     } else if cfg!(target_os = "macos") {
         launch_detached("open", &[&path], None)
     } else if cfg!(target_os = "linux") {

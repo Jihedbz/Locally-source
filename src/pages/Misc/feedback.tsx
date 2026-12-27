@@ -17,9 +17,9 @@ export function Feedback() {
       return
     }
 
-    const mailto = `mailto:feedback@locally.app?subject=${encodeURIComponent(subject || 'Locally feedback')}&body=${encodeURIComponent(message)}`
-    window.location.href = mailto
-    show('success', 'Opening your email client...')
+    const issueUrl = `https://github.com/Jihedbz/Locally-source/issues/new?title=${encodeURIComponent(subject || 'Feedback')}&body=${encodeURIComponent(message)}`
+    window.open(issueUrl, '_blank', 'noopener,noreferrer')
+    show('success', 'Opening GitHub to submit your feedback...')
   }
 
   return (
