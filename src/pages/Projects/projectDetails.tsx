@@ -122,14 +122,18 @@ const ProjectDetails: React.FC = () => {
     }
   }, [])
 
-  const copyPathClipboard = React.useCallback(async (path: string) => {
-    try {
-      await writeText(path)
-      console.log('Path copied to clipboard:', path)
-    } catch (error) {
-      console.error('Error copying path to clipboard:', error)
-    }
-  }, [])
+  const copyPathClipboard = React.useCallback(
+    async (path: string) => {
+      try {
+        await writeText(path)
+        show('success', 'Project path copied to clipboard.')
+      } catch (error) {
+        console.error('Error copying path to clipboard:', error)
+        show('error', 'Failed to copy project path.')
+      }
+    },
+    [show]
+  )
 
   const getFolderSize = React.useCallback(async (path: string): Promise<string> => {
     try {

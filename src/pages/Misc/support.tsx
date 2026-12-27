@@ -1,9 +1,11 @@
-import { Mail, MessageCircleQuestion } from 'lucide-react'
+import { ExternalLink, MessageCircleQuestion } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
+const GITHUB_ISSUES_URL = 'https://github.com/Jihedbz/Locally-source/issues'
+
 export function Support() {
-  const openSupportEmail = () => {
-    window.location.href = 'mailto:support@locally.app?subject=Locally support'
+  const openSupportIssues = () => {
+    window.open(GITHUB_ISSUES_URL, '_blank', 'noopener,noreferrer')
   }
 
   return (
@@ -15,11 +17,12 @@ export function Support() {
         <p className="mt-6 text-sm uppercase tracking-[0.2em] text-muted-foreground">Support</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Get help with Locally</h1>
         <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
-          Report a problem or ask about project creation, cleanup, and workspace management.
+          Report a problem or ask about project creation, cleanup, and workspace management on
+          GitHub.
         </p>
-        <Button className="mt-8" onClick={openSupportEmail}>
-          <Mail className="mr-2 h-4 w-4" />
-          Contact support
+        <Button className="mt-8" onClick={openSupportIssues}>
+          <ExternalLink className="mr-2 h-4 w-4" />
+          Open GitHub Issues
         </Button>
       </div>
     </div>
