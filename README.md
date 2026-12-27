@@ -5,6 +5,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Jihedbz/Locally-source/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Jihedbz/Locally-source/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-blue" /></a>
+  <a href="https://github.com/Jihedbz/Locally-source/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/Jihedbz/Locally-source?style=flat&logo=github" /></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/Jihedbz/Locally-source">Repository</a>
   ·
   <a href="#features">Features</a>
@@ -15,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img alt="Locally project dashboard" src="public\locally-hero.png" />
+  <img alt="Locally project dashboard" src="public\v2-hero.png" />
 </p>
 
 Locally is an open-source desktop application built with React, TypeScript, Rust, and Tauri. It brings project creation, package management, development-server controls, cleanup, Git status, and developer utilities into one native workspace.
@@ -27,15 +33,15 @@ Locally is an open-source desktop application built with React, TypeScript, Rust
 ## Screenshots
 
 <p align="center">
-  <img alt="Locally projects screenshot placeholder" src="public\locally-projects.png" />
+  <img alt="Locally projects screenshot placeholder" src="public\v2-git.png" />
 </p>
 
 <p align="center">
-  <img alt="Locally package management screenshot placeholder" src="public\locally-packages.png" />
+  <img alt="Locally package management screenshot placeholder" src="public\v2-packages.png" />
 </p>
 
 <p align="center">
-  <img alt="Locally security and audit" src="public\locally-security.png" />
+  <img alt="Locally security and audit" src="public\v2-security.png" />
 </p>
 
 ## Features
